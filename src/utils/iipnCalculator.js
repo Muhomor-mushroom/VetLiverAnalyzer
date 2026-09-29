@@ -1,6 +1,6 @@
 // ============================================================================
 // ФАЙЛ: iipnCalculator.js
-// Реализация Интегрального Индекса Повреждения Печени (ИИПН)
+// Реализация Интегрального Индекса Повреждения Печени (ИИПП)
 // Версия 2.1 – с индикацией использования динамики
 // ============================================================================
 
@@ -19,7 +19,7 @@ export class IIPNCalculator {
         contributions: [],
         trendCoefficient: 1.0,
         severity: 'нет данных',
-        formula: 'ИИПН = (Σ(|Pi - Ni|/Ni × Wi) / ΣWi) × Kdynamics × 100',
+        formula: 'ИИПП = (Σ(|Pi - Ni|/Ni × Wi) / ΣWi) × Kdynamics × 100',
         previousCount: 0,
         dynamicApplied: false
       };
@@ -72,7 +72,7 @@ export class IIPNCalculator {
         contributions: [],
         trendCoefficient: 1.0,
         severity: 'норма',
-        formula: 'ИИПН = (Σ(|Pi - Ni|/Ni × Wi) / ΣWi) × Kdynamics × 100',
+        formula: 'ИИПП = (Σ(|Pi - Ni|/Ni × Wi) / ΣWi) × Kdynamics × 100',
         previousCount: history.length,
         dynamicApplied: false
       };
@@ -91,7 +91,7 @@ export class IIPNCalculator {
       contributions: contributions,
       trendCoefficient: parseFloat(Kdynamics.toFixed(2)),
       severity: severity,
-      formula: 'ИИПН = (Σ(|Pi - Ni|/Ni × Wi) / ΣWi) × Kdynamics × 100',
+      formula: 'ИИПП = (Σ(|Pi - Ni|/Ni × Wi) / ΣWi) × Kdynamics × 100',
       previousCount: previousCount,
       dynamicApplied: dynamicApplied
     };

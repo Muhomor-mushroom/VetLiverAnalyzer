@@ -97,7 +97,7 @@
 
     <!-- БЛОК IIPN (Интегральный индекс повреждения печени) -->
     <div class="iipn-section" v-if="store.iipnResult && store.iipnResult.index !== undefined">
-      <h3>📊 Интегральный индекс повреждения печени (ИИПН)</h3>
+      <h3>📊 Интегральный индекс повреждения печени (ИИПП)</h3>
       <div class="iipn-main">
         <div class="iipn-index" :class="getIIPNSeverityClass(store.iipnResult.severity)">
           <span class="index-value">{{ store.iipnResult.index }} %</span>
@@ -120,7 +120,7 @@
         <details class="formula-details">
           <summary>📖 Расшифровка формулы и весовых коэффициентов</summary>
           <div class="formula-explanation">
-            <p><strong>Формула ИИПН:</strong> Σ(|Pi - Ni|/Ni × Wi) × Kdynamics × 100</p>
+            <p><strong>Формула ИИПП:</strong> Σ(|Pi - Ni|/Ni × Wi) × Kdynamics × 100</p>
             <ul>
               <li><strong>Pi</strong> – измеренное значение показателя</li>
               <li><strong>Ni</strong> – ближайшая граница референсного интервала (min или max)</li>
@@ -378,7 +378,7 @@ const generateResultText = () => {
 
   // IIPN блок в тексте
   if (store.iipnResult && store.iipnResult.index !== undefined) {
-    text += `ИНТЕГРАЛЬНЫЙ ИНДЕКС ПОВРЕЖДЕНИЯ ПЕЧЕНИ (ИИПН):\n--------------------------------\n`
+    text += `ИНТЕГРАЛЬНЫЙ ИНДЕКС ПОВРЕЖДЕНИЯ ПЕЧЕНИ (ИИПП):\n--------------------------------\n`
     text += `Индекс: ${store.iipnResult.index}%\nСтепень: ${store.iipnResult.severity}\nКоэф. динамики: ${store.iipnResult.trendCoefficient}\n\n`
   }
 

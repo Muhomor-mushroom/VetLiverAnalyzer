@@ -3,20 +3,20 @@
     <h1>Сравнение анализов</h1>
 
     <div v-if="records.length >= 2" class="comparison-container">
-      <!-- Заголовки с датами и ИИПН -->
+      <!-- Заголовки с датами и ИИПП -->
       <div class="comparison-header">
         <div v-for="(rec, idx) in records" :key="rec.id" class="date-header">
           <div>{{ formatDate(rec.timestamp) }}</div>
           <div v-if="rec.iipn" class="iipn-header" :class="getIIPNSeverityClass(rec.iipn.severity)">
-            ИИПН: {{ rec.iipn.index }}%
+            ИИПП: {{ rec.iipn.index }}%
           </div>
-          <div v-else class="iipn-header no-iipn">ИИПН: —</div>
+          <div v-else class="iipn-header no-iipn">ИИПП: —</div>
         </div>
       </div>
 
-      <!-- Динамика ИИПН -->
+      <!-- Динамика ИИПП -->
       <div v-if="hasIIPN" class="iipn-comparison">
-        <h3>📊 Динамика ИИПН</h3>
+        <h3>📊 Динамика ИИПП</h3>
 
         <!-- Для 2 анализов -->
         <div v-if="records.length === 2" class="iipn-cards">

@@ -70,7 +70,7 @@
       <div class="action-buttons">
         <button @click="goToComparison" class="action-btn compare-btn"
           :disabled="selectedForComparison.length !== 2 && selectedForComparison.length !== 3">
-          📊 Сравнить по ИИПН ({{ selectedForComparison.length }})
+          📊 Сравнить по ИИПП ({{ selectedForComparison.length }})
         </button>
         <button @click="exportHistory" class="action-btn export-btn">📄 Экспорт</button>
         <button @click="printHistory" class="action-btn print-btn">🖨️ Печать</button>
@@ -393,9 +393,9 @@
     </ul>
   </div>
 
-  <!-- ИИПН -->
+  <!-- ИИПП -->
   <div v-if="selectedRecord.iipn && selectedRecord.iipn.index !== undefined" class="iipn-detail-card">
-    <h4>📊 Интегральный индекс повреждения печени (ИИПН)</h4>
+    <h4>📊 Интегральный индекс повреждения печени (ИИПП)</h4>
     <div class="iipn-index" :class="getIIPNSeverityClass(selectedRecord.iipn.severity)">
       <span class="index-value">{{ selectedRecord.iipn.index }} %</span>
       <span class="index-label">{{ selectedRecord.iipn.severity }}</span>
