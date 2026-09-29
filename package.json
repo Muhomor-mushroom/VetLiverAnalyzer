@@ -1,0 +1,62 @@
+{
+  "name": "veterinary-liver-analyzer",
+  "version": "1.0.0",
+  "main": "electron/main.js",
+  "description": "Ветеринарный анализатор биохимии печени",
+  "author": "Your Name",
+  "homepage": ".",
+  "build": {
+    "appId": "com.yourname.vetliver",
+    "productName": "VetLiver Analyzer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "mac": {
+      "target": [
+        "dir",
+        "zip"
+      ],
+      "category": "public.app-category.medical",
+      "icon": "public/icons/icon-512x512.png"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "public/icons/icon-512x512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "generate-icons": "node scripts/generate-icons.js",
+    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:3000 && electron .\"",
+    "electron:build:mac": "cross-env ELECTRON=true npm run build && electron-builder --mac",
+    "electron:build:all": "npm run build && electron-builder -mw",
+    "electron:build": "cross-env ELECTRON=true npm run build && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "lodash-es": "^4.17.23",
+    "pinia": "^2.1.0",
+    "vue": "^3.3.0",
+    "vue-router": "^4.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.2.0",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^41.0.3",
+    "electron-builder": "^26.8.1",
+    "pwa-asset-generator": "^4.3.9",
+    "vite": "^4.3.0",
+    "vite-plugin-pwa": "^0.16.0",
+    "wait-on": "^9.0.4"
+  }
+}
