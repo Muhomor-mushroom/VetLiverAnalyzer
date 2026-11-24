@@ -470,6 +470,7 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const selectedRecord = ref(null)
 const selectedForComparison = ref([])
+const historyType = ref('biochemistry')
 
 // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
 const getParametersCount = (record) => {
@@ -577,6 +578,12 @@ const history = computed(() => store.analysisHistory || [])
 
 const filteredHistory = computed(() => {
   let filtered = [...history.value]
+  // Фильтр по типу анализа (биохимия / ОАК)
+  if (historyType.value === 'biochemistry') {
+    filtered = filtered.filter(record => record.result)
+  } else if (historyType.value === 'cbc') {
+    filtered = filtered.filter(record => record.cbcResult)
+  }
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(record => {
