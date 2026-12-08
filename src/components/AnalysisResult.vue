@@ -7,6 +7,18 @@
       <p v-if="store.analysisDate"><strong>Дата анализа:</strong> {{ formatDate(store.analysisDate) }}</p>
     </div>
 
+    <!-- Возрастные предупреждения -->
+    <div v-if="ageWarnings.length > 0" class="age-warning-block">
+      <div v-for="(warning, idx) in ageWarnings" :key="idx" 
+           :class="['age-warning', `age-warning-${warning.type}`]">
+        <span class="warning-icon">{{ warning.icon }}</span>
+        <div class="warning-content">
+          <strong>{{ warning.title }}</strong>
+          <p>{{ warning.text }}</p>
+        </div>
+      </div>
+    </div>
+
     <h2>Результаты анализа</h2>
 
     <!-- Сводка диагнозов -->
@@ -240,6 +252,35 @@ const formatDate = (dateString) => {
   return date.toLocaleDateString('ru-RU')
 }
 
+// Возрастные предупреждения
+const ageWarnings = computed(() => {
+  const warnings = []
+  const animalType = store.selectedAnimal
+  const totalMonths = (store.petAgeYears || 0) * 12 + (store.petAgeMonths || 0)
+
+  // КРС — телята до 6 недель (~1.5 месяца)
+  /* if (animalType === 'cattle' && totalMonths <= 1.5) {
+    warnings.push({
+      type: 'danger',
+      icon: '⚠️',
+      title: 'Возрастное ограничение для ЩФ (ALP)',
+      text: 'Это телёнок (до 1.5 мес.). ЩФ физиологически повышена за счёт костной активности: до 1000 МЕ/л при рождении и около 500 МЕ/л в несколько недель — это норма, а не патология. ЩФ не имеет диагностического веса для оценки печени у молодняка.'
+    })
+  } */
+
+  // МРС — ягнята/козлята до 6 недель (~1.5 месяца)
+  /* if (animalType === 'sheepGoat' && totalMonths <= 1.5) {
+    warnings.push({
+      type: 'danger',
+      icon: '⚠️',
+      title: 'Возрастное ограничение для ЩФ (ALP)',
+      text: 'Это ягнёнок/козлёнок (до 1.5 мес.). ЩФ физиологически повышена за счёт костной активности: до 1000 МЕ/л при рождении — это норма. ЩФ не имеет диагностического веса для оценки печени у молодняка.'
+    })
+  } */
+
+  return warnings
+})
+
 const getParameterName = (paramId) => ReferenceUtils.getParameterName(paramId)
 const getParameterUnit = (paramId) => {
   const param = store.availableParameters.find(p => p.id === paramId)
@@ -432,6 +473,48 @@ const generateResultText = () => {
   border-radius: 12px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   margin-top: 2rem;
+}
+
+/* ===== ВОЗРАСТНЫЕ ПРЕДУПРЕЖДЕНИЯ ===== */
+.age-warning-block {
+  margin-bottom: 1.5rem;
+}
+
+.age-warning-danger {
+  background: #f8d7da;
+  border: 1px solid #f5c6cb;
+  border-left: 4px solid #dc3545;
+  color: #721c24;
+  padding: 1rem;
+  border-radius: 8px;
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+.warning-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.warning-content {
+  flex: 1;
+}
+
+.warning-content strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+  color: #721c24;
+}
+
+.warning-content p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #721c24;
 }
 
 /* ===== БЛОК УВЕРЕННОСТИ (НОВЫЙ) ===== */

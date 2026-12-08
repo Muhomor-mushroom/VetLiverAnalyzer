@@ -30,15 +30,23 @@
           class="pet-input"
         />
       </div>
-      <div class="form-group">
-        <label for="pet-age">Возраст:</label>
-        <input
-          id="pet-age"
-          type="text"
-          v-model="store.petAge"
-          placeholder="например: 2 года, 6 месяцев"
-          class="pet-input"
-        />
+      <div class="form-group age-group">
+        <label>Возраст:</label>
+        <div class="age-selectors">
+          <div class="age-selector-item">
+            <select v-model.number="ageYears" @change="onAgeChange" class="age-select">
+              <option :value="0">0</option>
+              <option v-for="y in 50" :key="y" :value="y">{{ y }}</option>
+            </select>
+            <span class="age-label-years">год(а)</span>
+          </div>
+          <div class="age-selector-item">
+            <select v-model.number="ageMonths" @change="onAgeChange" class="age-select">
+              <option v-for="m in 11" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <span class="age-label-months">месяц(ев)</span>
+          </div>
+        </div>
       </div>
     </div>
     
@@ -50,10 +58,27 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useAnalysisStore } from '../stores/analysis'
 
 const store = useAnalysisStore()
+
+const ageYears = ref(0)
+const ageMonths = ref(0)
+
+const onAgeChange = () => {
+  store.setPetAge(ageYears.value, ageMonths.value)
+}
+
+// Синхронизация при изменении возраста в store (например, при загрузке из истории)
+watch(
+  () => store.petAgeYears,
+  (val) => { ageYears.value = val || 0 }
+)
+watch(
+  () => store.petAgeMonths,
+  (val) => { ageMonths.value = val || 0 }
+)
 
 const animals = [
   { id: 'dog', name: 'Собака', icon: '🐕', description: 'Домашние и служебные собаки', parameters: 14 },
@@ -177,5 +202,38 @@ const selectAnimal = (animalId) => {
   border: 1px solid #ddd;
   border-radius: 6px;
   font-size: 1rem;
+}
+.age-group {
+  min-width: 280px;
+}
+.age-selectors {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.age-selector-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.age-select {
+  width: 80px;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 1rem;
+  background: white;
+  cursor: pointer;
+}
+.age-select:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+}
+.age-label-years,
+.age-label-months {
+  font-size: 0.85rem;
+  color: #7f8c8d;
+  white-space: nowrap;
 }
 </style>

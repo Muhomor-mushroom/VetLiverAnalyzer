@@ -127,7 +127,7 @@
               </td>
               <td class="pet-info-cell">
                 <div v-if="record.petName" class="pet-name">{{ record.petName }}</div>
-                <div v-if="record.petAge" class="pet-age">{{ record.petAge }}</div>
+                <div v-if="formatPetAge(record.petAge)" class="pet-age">{{ formatPetAge(record.petAge) }}</div>
                 <div v-else class="no-pet">—</div>
               </td>
               <td class="parameters-cell">
@@ -224,11 +224,11 @@
             </div>
             <div class="card-date">{{ formatDate(record.timestamp) }}</div>
           </div>
-          <div class="card-subheader" v-if="record.petName || record.petAge">
+          <div class="card-subheader" v-if="record.petName || formatPetAge(record.petAge)">
             <span v-if="record.petName">🐾 </span>
             <span v-if="record.petName">{{ record.petName }}</span>
-            <span v-if="record.petAge">📅</span>
-            <span v-if="record.petAge">{{ record.petAge }}</span>
+            <span v-if="formatPetAge(record.petAge)">📅</span>
+            <span v-if="formatPetAge(record.petAge)">{{ formatPetAge(record.petAge) }}</span>
           </div>
           <div class="card-body">
             <div class="card-section">
@@ -304,8 +304,8 @@
               </div>
               <div class="detail-item" v-if="selectedRecord.petName"><span class="detail-label">Кличка:</span><span
                   class="detail-value">{{ selectedRecord.petName }}</span></div>
-              <div class="detail-item" v-if="selectedRecord.petAge"><span class="detail-label">Возраст:</span><span
-                  class="detail-value">{{ selectedRecord.petAge }}</span></div>
+              <div class="detail-item" v-if="formatPetAge(selectedRecord.petAge)"><span class="detail-label">Возраст:</span><span
+                  class="detail-value">{{ formatPetAge(selectedRecord.petAge) }}</span></div>
             </div>
           </div>
 
@@ -479,6 +479,18 @@ const getParametersCount = (record) => {
   return 0
 }
 const getValuesObject = (record) => record.inputValues || record.cbcValues || {}
+const formatPetAge = (petAge) => {
+  if (!petAge) return ''
+  if (typeof petAge === 'object' && petAge !== null) {
+    const { years, months } = petAge
+    if (years === 0 && months === 0) return ''
+    const decl = (n, forms) => n % 10 === 1 && n % 100 !== 11 ? forms[0] : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? forms[1] : forms[2]
+    if (years > 0 && months > 0) return `${years} ${decl(years, ['год', 'года', 'лет'])}, ${months} ${decl(months, ['месяц', 'месяца', 'месяцев'])}`
+    if (years > 0) return `${years} ${decl(years, ['год', 'года', 'лет'])}`
+    return `${months} ${decl(months, ['месяц', 'месяца', 'месяцев'])}`
+  }
+  return String(petAge)
+}
 const getShortParamName = (param) => {
   if (param === 'totalBilirubin') return 'Билирубин'
   if (param === 'directBilirubin') return 'Прямой билирубин'
@@ -589,7 +601,7 @@ const filteredHistory = computed(() => {
     filtered = filtered.filter(record => {
       const animalName = (record.animalName || getAnimalName(record.animalType))?.toLowerCase() || ''
       const petName = record.petName?.toLowerCase() || ''
-      const petAge = record.petAge?.toLowerCase() || ''
+      const petAge = formatPetAge(record.petAge)?.toLowerCase() || ''
       return animalName.includes(query) || petName.includes(query) || petAge.includes(query)
     })
   }
@@ -659,7 +671,13 @@ const reuseAnalysis = (record) => {
   if (record.inputValues) store.inputValues = { ...record.inputValues }
   if (record.cbcValues) store.setCbcValues(record.cbcValues)
   store.petName = record.petName || ''
-  store.petAge = record.petAge || ''
+  if (typeof record.petAge === 'object' && record.petAge) {
+    store.setPetAge(record.petAge.years || 0, record.petAge.months || 0)
+  } else if (typeof record.petAge === 'string' && record.petAge) {
+    const yearsMatch = record.petAge.match(/(\d+)\s*год/)
+    const monthsMatch = record.petAge.match(/(\d+)\s*месяц/)
+    store.setPetAge(yearsMatch ? parseInt(yearsMatch[1]) : 0, monthsMatch ? parseInt(monthsMatch[1]) : 0)
+  }
   router.push('/analysis')
 }
 const deleteRecord = (id) => {

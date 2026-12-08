@@ -15,7 +15,17 @@ export const useAnalysisStore = defineStore("analysis", () => {
   const currentResult = ref(null);
   const isLoading = ref(false);
   const petName = ref("");
-  const petAge = ref("");
+  const petAgeYears = ref(0);
+  const petAgeMonths = ref(0);
+  const petAge = computed(() => {
+    if (petAgeYears.value === 0 && petAgeMonths.value === 0) return '';
+    const decl = (n, forms) => n % 10 === 1 && n % 100 !== 11 ? forms[0] : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? forms[1] : forms[2];
+    if (petAgeYears.value > 0 && petAgeMonths.value > 0)
+      return `${petAgeYears.value} ${decl(petAgeYears.value, ['год', 'года', 'лет'])}, ${petAgeMonths.value} ${decl(petAgeMonths.value, ['месяц', 'месяца', 'месяцев'])}`;
+    if (petAgeYears.value > 0)
+      return `${petAgeYears.value} ${decl(petAgeYears.value, ['год', 'года', 'лет'])}`;
+    return `${petAgeMonths.value} ${decl(petAgeMonths.value, ['месяц', 'месяца', 'месяцев'])}`;
+  });
 
   const analysisDate = ref(new Date().toISOString().split("T")[0]);
 
@@ -322,12 +332,14 @@ export const useAnalysisStore = defineStore("analysis", () => {
   const setPetName = (name) => {
     petName.value = name || "";
   };
-  const setPetAge = (age) => {
-    petAge.value = age || "";
+  const setPetAge = (years, months) => {
+    petAgeYears.value = years !== undefined && years !== null ? years : 0;
+    petAgeMonths.value = months !== undefined && months !== null ? months : 0;
   };
   const clearPetInfo = () => {
     petName.value = "";
-    petAge.value = "";
+    petAgeYears.value = 0;
+    petAgeMonths.value = 0;
   };
   const clearCurrentAnalysis = () => {
     inputValues.value = {};
@@ -340,7 +352,8 @@ export const useAnalysisStore = defineStore("analysis", () => {
     inputValues.value = {};
     currentResult.value = null;
     petName.value = "";
-    petAge.value = "";
+    petAgeYears.value = 0;
+    petAgeMonths.value = 0;
     iipnResult.value = null;
     clearCurrentCbc();
   };
@@ -358,7 +371,16 @@ export const useAnalysisStore = defineStore("analysis", () => {
     selectedAnimal.value = record.animalType;
     inputValues.value = { ...record.inputValues };
     petName.value = record.petName || "";
-    petAge.value = record.petAge || "";
+    // Парсим возраст из старой строки или берём из нового формата
+    if (typeof record.petAge === 'string' && record.petAge) {
+      const yearsMatch = record.petAge.match(/(\d+)\s*год/);
+      const monthsMatch = record.petAge.match(/(\d+)\s*месяц/);
+      petAgeYears.value = yearsMatch ? parseInt(yearsMatch[1]) : 0;
+      petAgeMonths.value = monthsMatch ? parseInt(monthsMatch[1]) : 0;
+    } else if (typeof record.petAge === 'object') {
+      petAgeYears.value = record.petAge.years || 0;
+      petAgeMonths.value = record.petAge.months || 0;
+    }
     if (record.result) currentResult.value = record.result;
     if (record.iipn) {
       iipnResult.value = record.iipn;
@@ -380,7 +402,15 @@ export const useAnalysisStore = defineStore("analysis", () => {
     setAnimalType(record.animalType);
     inputValues.value = { ...record.inputValues };
     petName.value = record.petName || '';
-    petAge.value = record.petAge || '';
+    if (typeof record.petAge === 'string' && record.petAge) {
+      const yearsMatch = record.petAge.match(/(\d+)\s*год/);
+      const monthsMatch = record.petAge.match(/(\d+)\s*месяц/);
+      petAgeYears.value = yearsMatch ? parseInt(yearsMatch[1]) : 0;
+      petAgeMonths.value = monthsMatch ? parseInt(monthsMatch[1]) : 0;
+    } else if (typeof record.petAge === 'object') {
+      petAgeYears.value = record.petAge.years || 0;
+      petAgeMonths.value = record.petAge.months || 0;
+    }
     currentResult.value = record.result;
     if (record.iipn) {
       iipnResult.value = record.iipn;
@@ -424,7 +454,7 @@ export const useAnalysisStore = defineStore("analysis", () => {
           animalName: animalName.value,
           petName: petName.value,
           analysisDate: analysisDate.value,
-          petAge: petAge.value,
+          petAge: { years: petAgeYears.value, months: petAgeMonths.value },
           inputValues: { ...inputValues.value },
           result,
           iipn: iipnData,
