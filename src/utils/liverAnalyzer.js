@@ -71,8 +71,6 @@ export class LiverBiochemistryAnalyzer {
           deviations,
           this.species,
         ),
-        timestamp: new Date().toISOString(),
-        summary: this.generateSummary(diagnoses, confidence, deviations),
       };
     } catch (error) {
       console.error("Ошибка анализа:", error);
@@ -118,6 +116,23 @@ export class LiverBiochemistryAnalyzer {
           status: check.status,
           message: check.message,
         });
+        // Дублируем в elevated/decreased для совместимости с условиями в diseaseMapping
+        // Без этого критические значения не попадают в elevated/decreased и диагнозы не срабатывают
+        if (check.status === "critical-high") {
+          deviations.elevated.push({
+            parameter: param,
+            value: value,
+            deviation: check.deviation || 0,
+            message: check.message,
+          });
+        } else if (check.status === "critical-low") {
+          deviations.decreased.push({
+            parameter: param,
+            value: value,
+            deviation: check.deviation || 0,
+            message: check.message,
+          });
+        }
       }
     }
     return deviations;
@@ -276,8 +291,9 @@ export class LiverBiochemistryAnalyzer {
     const activePatterns = Object.values(patterns).filter((p) => p.present);
     confidence += activePatterns.length * 10;
     // Увеличиваем уверенность за количество отклонений
+    // Вычитаем critical, т.к. они дублируются в elevated/decreased (см. checkAllValues)
     const totalDeviations =
-      deviations.elevated.length + deviations.decreased.length;
+      deviations.elevated.length + deviations.decreased.length - deviations.critical.length;
     confidence += Math.min(totalDeviations * 8, 40);
     // Увеличиваем уверенность за значительные отклонения (>50%)
     const significantDeviations = [
@@ -534,8 +550,8 @@ export class LiverBiochemistryAnalyzer {
    * Интерпретация соотношения альбумин/глобулин
    */
   interpretAlbuminGlobulinRatio(ratio) {
-    if (ratio < 0.8) return "Гиперальбуминемия или гиперглобулинемия";
-    if (ratio > 2.0) return "Гипоальбуминемия или гипоглобулинемия";
+    if (ratio < 0.8) return "Гипоальбуминемия или гиперглобулинемия";
+    if (ratio > 2.0) return "Гиперальбуминемия или гипоглобулинемия";
     return "В пределах нормы";
   }
   /**
@@ -656,15 +672,15 @@ class LiverAnalyzerLogic {
   getCholestasisDiagnosis(values, patterns) {
     const ggt = values.GGT || 0;
     const alp = values.ALP || 0;
-    // Определяем тип холестаза
+    // Определяем тип холестаза по соотношению ALP/GGT (общепринятый подход)
     if (ggt > 0 && alp > 0) {
-      const ratio = ggt / alp;
-      if (ratio > 3) {
-        return "Внутрипеченочный холестаз с преимущественным поражением желчных канальцев";
-      } else if (ratio < 1) {
-        return "Внепеченочный холестаз (обструкция желчных путей)";
+      const ratio = alp / ggt; // ALP/GGT, а не GGT/ALP
+      if (ratio > 20) {
+        return "Холестаз с преимущественно индукционным ALP (низкий GGT)";
+      } else if (ratio > 5) {
+        return "Смешанный холестаз (ALP и GGT повышены)";
       } else {
-        return "Смешанный холестаз";
+        return "Холестаз с печёночным генезом ALP (высокий GGT)";
       }
     }
     return "Холестаз неуточненного генеза";
@@ -675,6 +691,19 @@ class LiverAnalyzerLogic {
   getHepatocellularDiagnosis(values, patterns) {
     const alt = values.ALT || 0;
     const ast = values.AST || 0;
+    
+    // Для КРС/МРС ALT не является диагностически значимым маркером
+    // (см. литературный обзор: у жвачных ALT малоинформативен для диагностики гепатопатий)
+    if (this.species === 'cattle' || this.species === 'sheepGoat') {
+      if (alt > 0 && alt < 500) {
+        // ALT у жвачных малоинформативен — не используем для градации тяжести
+        return "Гепатоцеллюлярное повреждение (ALT малоинформативен для данного вида)";
+      }
+      // Используем AST и другие маркеры (GLDH, GGT)
+      if (ast > 500) return "Выраженное гепатоцеллюлярное повреждение (по AST/GLDH)";
+      return "Гепатоцеллюлярное повреждение";
+    }
+    
     if (alt === 0) return "Гепатоцеллюлярное повреждение";
     const deRitis = ast / alt;
     if (deRitis > 3) {
@@ -744,13 +773,19 @@ class LiverAnalyzerLogic {
       );
     }
     // Медь-ассоциированный гепатит
+    // Повышение ALT+ALP — неспецифично; для подозрения на медь нужен анализ меди
     if (
-      deviations.elevated.some((d) => d.parameter === "ALT") &&
+      deviations.elevated.some(d => d.parameter === "ALT" && d.deviation > 100) && // >2x от нормы
+      deviations.elevated.some((d) => d.parameter === "ALP") &&
+      values.copper !== undefined && values.copper > 500 // если медь измерена — обязательное повышение
+    ) {
+      diagnoses.add("Медь-ассоциированный гепатит (подозрение: требуется биопсия для подтверждения)");
+    } else if (
+      deviations.elevated.some(d => d.parameter === "ALT" && d.deviation > 100) && // >2x от нормы
       deviations.elevated.some((d) => d.parameter === "ALP")
     ) {
-      diagnoses.add(
-        "Медь-ассоциированный гепатит (требуется биопсия для подтверждения)",
-      );
+      // Без измерения меди — только общее подозрение
+      diagnoses.add("Медь-ассоциированный гепатит (подозрение, требует проверки породы и уровня меди)");
     }
   }
   /**
@@ -817,12 +852,15 @@ class LiverAnalyzerLogic {
     if (ggt > 150 && gldh > 100) {
       diagnoses.add("Фасциолез (печеночная двуустка)");
     }
-    // Бациллярный гемоглобинурий
+    // Бациллярный гемоглобинурий (Clostridium haemolyticum)
+    // При массивном внутрисосудистом гемолизе: падение RBC/HGB/HCT + повышение билирубина
     if (
       deviations.elevated.some((d) => d.parameter === "totalBilirubin") &&
-      deviations.elevated.some((d) => d.parameter === "hemoglobin")
+      (deviations.decreased.some((d) => d.parameter === "hemoglobin") ||
+       deviations.decreased.some((d) => d.parameter === "RBC") ||
+       deviations.decreased.some((d) => d.parameter === "HCT"))
     ) {
-      diagnoses.add("Бациллярный гемоглобинурий (Clostridium haemolyticum)");
+      diagnoses.add("Бациллярный гемоглобинурий (Clostridium haemolyticum) — массивный гемолиз");
     }
     // Жировая дистрофия печени
     if (values.NEFA > 0.7 && values.betaHydroxybutyrate > 1.2) {
@@ -838,24 +876,26 @@ class LiverAnalyzerLogic {
       diagnoses.add("Энзоотическая атаксия (дефицит меди) у ягнят");
     }
     // Беломышечная болезнь (дефицит селена/витамина E)
+    // AST при этом — мышечного генеза, не печёночного
     if (
       deviations.elevated.some((d) => d.parameter === "AST") &&
       deviations.decreased.some((d) => d.parameter === "selenium")
     ) {
-      diagnoses.add("Беломышечная болезнь (дефицит селена/витамина E)");
+      diagnoses.add("⚠️ Беломышечная болезнь (дефицит Se/Vit E) — AST мышечного генеза, не печёночного");
     }
   }
   /**
    * Диагнозы для свиней
    */
   addPigDiagnoses(diagnoses, values, deviations, patterns) {
-    // Гепатоз (болезнь мускульной белости)
+    // Гепатоз / болезнь мускульной белости (дефицит селена/витамина E)
+    // AST при этом — мышечного генеза, не печёночного
     if (
       deviations.elevated.some((d) => d.parameter === "AST") &&
       deviations.decreased.some((d) => d.parameter === "selenium")
     ) {
       diagnoses.add(
-        "Гепатоз (болезнь мускульной белости) - дефицит селена/витамина E",
+        "⚠️ Болезнь мускульной белости (дефицит Se/Vit E) — AST мышечного генеза, не печёночного",
       );
     }
     // Отравление афлатоксинами
@@ -900,7 +940,8 @@ export const LiverCalculators = {
    */
   calculatePrognosticIndices(values, species) {
     const indices = {};
-    // Child-Pugh score (упрощенный для животных)
+    // Композитный балл оценки тяжести печёночной недостаточности
+    // (не является адаптацией шкалы Child-Pugh — авторская эвристика, требующая валидации)
     if (values.albumin && values.totalBilirubin && values.ammonia) {
       let score = 0;
       // Альбумин
@@ -915,14 +956,15 @@ export const LiverCalculators = {
       if (values.ammonia > 200) score += 3;
       else if (values.ammonia > 100) score += 2;
       else if (values.ammonia > 50) score += 1;
-      indices.childPugh = {
+      indices.liverCompositeScore = {
         score,
         classification:
           score <= 3
-            ? "A (компенсированный)"
+            ? "Лёгкая степень (компенсация)"
             : score <= 6
-              ? "B (субкомпенсированный)"
-              : "C (декомпенсированный)",
+              ? "Умеренная степень (субкомпенсация)"
+              : "Тяжёлая степень (декомпенсация)",
+        note: "Иллюстративный композитный балл. Не является адаптацией шкалы Child-Pugh. Требует клинической валидации."
       };
     }
     return indices;
