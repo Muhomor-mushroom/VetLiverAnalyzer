@@ -113,19 +113,43 @@ export class IIPNCalculator {
     const prev = sortedHistory[sortedHistory.length - 2];
     if (!last || !prev) return 1.0;
 
+    // Вспомогательная функция: расчёт нормированного отклонения от референса
+    // absDev – величина отклонения от ближайшей границы (0 если в норме)
+    // sign – знак: +1 если выше нормы, -1 если ниже, 0 если в пределах нормы
+    const getDeviation = (param, value) => {
+      const ref = this.referenceRanges[param];
+      if (!ref) return { absDev: 0, sign: 0 };
+      
+      if (value < ref.min) {
+        const dev = (ref.min - value) / ref.min;
+        return { absDev: dev, sign: -1 }; // ниже нормы
+      } else if (value > ref.max) {
+        const dev = (value - ref.max) / ref.max;
+        return { absDev: dev, sign: 1 }; // выше нормы
+      } else {
+        return { absDev: 0, sign: 0 }; // в пределах нормы
+      }
+    };
+
     let trendSum = 0, count = 0;
     for (const param in currentValues) {
       const current = currentValues[param];
       const lastValue = last.inputValues?.[param];
       const prevValue = prev.inputValues?.[param];
       if (current !== undefined && lastValue !== undefined && prevValue !== undefined) {
-        if (current > lastValue && lastValue > prevValue) {
+        const curDev = getDeviation(param, current);
+        const lastDev = getDeviation(param, lastValue);
+        const prevDev = getDeviation(param, prevValue);
+
+        // Ухудшение = рост абсолютного отклонения от нормы
+        // Улучшение = падение абсолютного отклонения от нормы
+        if (curDev.absDev > lastDev.absDev && lastDev.absDev > prevDev.absDev) {
           trendSum += 0.2; count++;
-        } else if (current < lastValue && lastValue < prevValue) {
+        } else if (curDev.absDev < lastDev.absDev && lastDev.absDev < prevDev.absDev) {
           trendSum -= 0.2; count++;
-        } else if (current > lastValue && lastValue <= prevValue) {
+        } else if (curDev.absDev > lastDev.absDev && lastDev.absDev <= prevDev.absDev) {
           trendSum += 0.1; count++;
-        } else if (current < lastValue && lastValue >= prevValue) {
+        } else if (curDev.absDev < lastDev.absDev && lastDev.absDev >= prevDev.absDev) {
           trendSum -= 0.1; count++;
         }
       }
