@@ -128,7 +128,8 @@
               <td class="pet-info-cell">
                 <div v-if="record.petName" class="pet-name">{{ record.petName }}</div>
                 <div v-if="formatPetAge(record.petAge)" class="pet-age">{{ formatPetAge(record.petAge) }}</div>
-                <div v-else class="no-pet">—</div>
+                <div v-if="formatPetGender(record.petGender)" class="pet-gender">{{ formatPetGender(record.petGender) }}</div>
+                <div v-else-if="!record.petName && !formatPetAge(record.petAge)" class="no-pet">—</div>
               </td>
               <td class="parameters-cell">
                 <div class="parameters-summary">
@@ -224,11 +225,11 @@
             </div>
             <div class="card-date">{{ formatDate(record.timestamp) }}</div>
           </div>
-          <div class="card-subheader" v-if="record.petName || formatPetAge(record.petAge)">
+          <div class="card-subheader" v-if="record.petName || formatPetAge(record.petAge) || formatPetGender(record.petGender)">
             <span v-if="record.petName">🐾 </span>
             <span v-if="record.petName">{{ record.petName }}</span>
-            <span v-if="formatPetAge(record.petAge)">📅</span>
-            <span v-if="formatPetAge(record.petAge)">{{ formatPetAge(record.petAge) }}</span>
+            <span v-if="formatPetAge(record.petAge)">📅 {{ formatPetAge(record.petAge) }}</span>
+            <span v-if="formatPetGender(record.petGender)"> {{ formatPetGender(record.petGender) }}</span>
           </div>
           <div class="card-body">
             <div class="card-section">
@@ -306,6 +307,8 @@
                   class="detail-value">{{ selectedRecord.petName }}</span></div>
               <div class="detail-item" v-if="formatPetAge(selectedRecord.petAge)"><span class="detail-label">Возраст:</span><span
                   class="detail-value">{{ formatPetAge(selectedRecord.petAge) }}</span></div>
+              <div class="detail-item" v-if="formatPetGender(selectedRecord.petGender)"><span class="detail-label">Пол:</span><span
+                  class="detail-value">{{ formatPetGender(selectedRecord.petGender) }}</span></div>
             </div>
           </div>
 
@@ -490,6 +493,12 @@ const formatPetAge = (petAge) => {
     return `${months} ${decl(months, ['месяц', 'месяца', 'месяцев'])}`
   }
   return String(petAge)
+}
+const formatPetGender = (gender) => {
+  if (!gender) return ''
+  if (gender === 'male') return '♂ Самец'
+  if (gender === 'female') return '♀ Самка'
+  return ''
 }
 const getShortParamName = (param) => {
   if (param === 'totalBilirubin') return 'Билирубин'

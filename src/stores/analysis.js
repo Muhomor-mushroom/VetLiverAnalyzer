@@ -17,6 +17,7 @@ export const useAnalysisStore = defineStore("analysis", () => {
   const petName = ref("");
   const petAgeYears = ref(0);
   const petAgeMonths = ref(0);
+  const petGender = ref(""); // "male" | "female" | ""
   const petAge = computed(() => {
     if (petAgeYears.value === 0 && petAgeMonths.value === 0) return '';
     const decl = (n, forms) => n % 10 === 1 && n % 100 !== 11 ? forms[0] : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? forms[1] : forms[2];
@@ -336,10 +337,14 @@ export const useAnalysisStore = defineStore("analysis", () => {
     petAgeYears.value = years !== undefined && years !== null ? years : 0;
     petAgeMonths.value = months !== undefined && months !== null ? months : 0;
   };
+  const setPetGender = (gender) => {
+    petGender.value = gender || "";
+  };
   const clearPetInfo = () => {
     petName.value = "";
     petAgeYears.value = 0;
     petAgeMonths.value = 0;
+    petGender.value = "";
   };
   const clearCurrentAnalysis = () => {
     inputValues.value = {};
@@ -354,6 +359,7 @@ export const useAnalysisStore = defineStore("analysis", () => {
     petName.value = "";
     petAgeYears.value = 0;
     petAgeMonths.value = 0;
+    petGender.value = "";
     iipnResult.value = null;
     clearCurrentCbc();
   };
@@ -381,6 +387,8 @@ export const useAnalysisStore = defineStore("analysis", () => {
       petAgeYears.value = record.petAge.years || 0;
       petAgeMonths.value = record.petAge.months || 0;
     }
+    // Восстанавливаем пол
+    petGender.value = record.petGender || "";
     if (record.result) currentResult.value = record.result;
     if (record.iipn) {
       iipnResult.value = record.iipn;
@@ -411,6 +419,8 @@ export const useAnalysisStore = defineStore("analysis", () => {
       petAgeYears.value = record.petAge.years || 0;
       petAgeMonths.value = record.petAge.months || 0;
     }
+    // Восстанавливаем пол
+    petGender.value = record.petGender || '';
     currentResult.value = record.result;
     if (record.iipn) {
       iipnResult.value = record.iipn;
@@ -453,6 +463,7 @@ export const useAnalysisStore = defineStore("analysis", () => {
           animalType: selectedAnimal.value,
           animalName: animalName.value,
           petName: petName.value,
+          petGender: petGender.value,
           analysisDate: analysisDate.value,
           petAge: { years: petAgeYears.value, months: petAgeMonths.value },
           inputValues: { ...inputValues.value },
@@ -548,6 +559,7 @@ export const useAnalysisStore = defineStore("analysis", () => {
     isLoading,
     petName,
     petAge,
+    petGender,
     iipnResult,
     currentIIPN,
     animalName,
@@ -559,6 +571,7 @@ export const useAnalysisStore = defineStore("analysis", () => {
     deleteHistoryItem,
     setPetName,
     setPetAge,
+    setPetGender,
     clearPetInfo,
     clearCurrentAnalysis,
     resetAll,

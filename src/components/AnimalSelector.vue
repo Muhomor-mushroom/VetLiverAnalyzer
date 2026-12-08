@@ -48,6 +48,32 @@
           </div>
         </div>
       </div>
+      <div class="form-group gender-group">
+        <label>Пол:</label>
+        <div class="gender-selectors">
+          <button
+            type="button"
+            :class="['gender-btn', { active: store.petGender === 'male' }]"
+            @click="store.setPetGender('male')"
+          >
+            ♂ Самец
+          </button>
+          <button
+            type="button"
+            :class="['gender-btn', { active: store.petGender === 'female' }]"
+            @click="store.setPetGender('female')"
+          >
+            ♀ Самка
+          </button>
+          <button
+            type="button"
+            :class="['gender-btn', { active: !store.petGender }]"
+            @click="store.setPetGender('')"
+          >
+            ? Неизвестно
+          </button>
+        </div>
+      </div>
     </div>
     
     <div v-if="selectedAnimal" class="selected-animal-info">
@@ -235,5 +261,33 @@ const selectAnimal = (animalId) => {
   font-size: 0.85rem;
   color: #7f8c8d;
   white-space: nowrap;
+}
+.gender-group {
+  min-width: 280px;
+}
+.gender-selectors {
+  display: flex;
+  gap: 10px;
+}
+.gender-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 1rem;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.gender-btn:hover {
+  border-color: #3498db;
+  background: #f0f8ff;
+}
+.gender-btn.active {
+  border-color: #2ecc71;
+  background: #f0fff4;
+  color: #27ae60;
+  font-weight: 500;
 }
 </style>

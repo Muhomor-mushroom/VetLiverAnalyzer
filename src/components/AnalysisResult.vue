@@ -1,9 +1,10 @@
 <template>
   <div class="analysis-results" v-if="store.currentResult && !store.currentResult.error">
-    <div class="pet-info-summary" v-if="store.petName || store.petAge">
+    <div class="pet-info-summary" v-if="store.petName || store.petAge || store.petGender">
       <h3>Информация о пациенте</h3>
       <p v-if="store.petName"><strong>Кличка:</strong> {{ store.petName }}</p>
       <p v-if="store.petAge"><strong>Возраст:</strong> {{ store.petAge }}</p>
+      <p v-if="store.petGender"><strong>Пол:</strong> {{ store.petGender === 'male' ? '♂ Самец' : store.petGender === 'female' ? '♀ Самка' : '' }}</p>
       <p v-if="store.analysisDate"><strong>Дата анализа:</strong> {{ formatDate(store.analysisDate) }}</p>
     </div>
 
