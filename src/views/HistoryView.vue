@@ -687,6 +687,8 @@ const reuseAnalysis = (record) => {
     const monthsMatch = record.petAge.match(/(\d+)\s*месяц/)
     store.setPetAge(yearsMatch ? parseInt(yearsMatch[1]) : 0, monthsMatch ? parseInt(monthsMatch[1]) : 0)
   }
+  // Восстанавливаем пол
+  store.petGender = record.petGender || ''
   router.push('/analysis')
 }
 const deleteRecord = (id) => {
@@ -2023,5 +2025,27 @@ watch([searchQuery, filterAnimal, filterDate, sortBy], () => { currentPage.value
 
 .interpretation-line {
   margin-bottom: 4px;
+}
+.pet-info-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pet-name {
+  font-weight: 600;
+  color: #2c3e50;
+}
+.pet-age {
+  font-size: 0.9rem;
+  color: #7f8c8d;
+}
+.pet-gender {
+  font-size: 0.85rem;
+  color: #3498db;
+  font-weight: 500;
+}
+.no-pet {
+  color: #95a5a6;
+  font-style: italic;
 }
 </style>
